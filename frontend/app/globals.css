@@ -1,0 +1,105 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Dark-first design system. Single mode (no light variant) — IncidentIQ is
+ * an ops tool used during incidents, dark mode is the default expected by
+ * on-call engineers. Background is slate-950, primary accent is violet-500.
+ */
+@layer base {
+  :root {
+    --background: 222 47% 4%;          /* slate-950ish, slightly cooler */
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 7%;                /* slate-900 */
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 7%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 263 70% 60%;            /* violet-500 */
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 217 33% 17%;          /* slate-800 */
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 12%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 263 50% 25%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 72% 51%;          /* red-500 */
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+    --ring: 263 70% 60%;
+
+    --radius: 0.5rem;
+
+    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto;
+    --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono",
+      Consolas, monospace;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  html {
+    @apply scroll-smooth;
+  }
+}
+
+/* Severity badge color tokens — used by IncidentBanner + tables. */
+@layer utilities {
+  .sev-critical { @apply bg-red-500/10 text-red-400 ring-1 ring-red-500/30; }
+  .sev-high     { @apply bg-orange-500/10 text-orange-400 ring-1 ring-orange-500/30; }
+  .sev-medium   { @apply bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/30; }
+  .sev-low      { @apply bg-blue-500/10 text-blue-400 ring-1 ring-blue-500/30; }
+  .sev-info     { @apply bg-slate-500/10 text-slate-400 ring-1 ring-slate-500/30; }
+
+  .status-firing       { @apply bg-red-500/10 text-red-400 ring-1 ring-red-500/30; }
+  .status-acknowledged { @apply bg-amber-500/10 text-amber-400 ring-1 ring-amber-500/30; }
+  .status-resolved     { @apply bg-emerald-500/10 text-emerald-400 ring-1 ring-emerald-500/30; }
+
+  /* Subtle dotted background for the hero panel. */
+  .bg-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--border) / 0.4) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border) / 0.4) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  /* Custom scrollbar for chat-like panes. */
+  .scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 4px;
+  }
+}
+
+/* react-markdown / prose tweaks for streaming responses. */
+.prose-incident {
+  @apply text-sm leading-relaxed;
+}
+.prose-incident pre {
+  @apply rounded-md bg-slate-900 border border-slate-800 p-3 text-xs overflow-x-auto;
+}
+.prose-incident code {
+  @apply rounded bg-slate-800 px-1 py-0.5 text-xs;
+}
+.prose-incident pre code { @apply bg-transparent p-0; }
+.prose-incident h1 { @apply text-base font-semibold mt-4 mb-2; }
+.prose-incident h2 { @apply text-sm font-semibold mt-3 mb-2; }
+.prose-incident ul { @apply list-disc pl-5 my-2; }
+.prose-incident ol { @apply list-decimal pl-5 my-2; }
+.prose-incident a  { @apply text-primary underline-offset-4 hover:underline; }

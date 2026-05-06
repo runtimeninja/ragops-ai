@@ -1,0 +1,6 @@
+BEGIN;
+
+DROP TABLE IF EXISTS chunks;
+DROP TABLE IF EXISTS documents;
+
+COMMIT;

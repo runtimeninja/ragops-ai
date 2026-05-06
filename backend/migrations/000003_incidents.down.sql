@@ -1,0 +1,7 @@
+BEGIN;
+
+DROP TABLE IF EXISTS postmortems;
+DROP TABLE IF EXISTS incident_events;
+DROP TABLE IF EXISTS incidents;
+
+COMMIT;
