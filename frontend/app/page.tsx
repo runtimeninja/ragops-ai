@@ -213,7 +213,7 @@ export default function LandingPage() {
               Stop pasting Datadog dashboards into Slack threads
             </h2>
             <p className="mt-3 text-muted-foreground">
-              Your team's institutional knowledge already exists. IncidentIQ makes it
+              Your team&apos;s institutional knowledge already exists. IncidentIQ makes it
               answer questions during an outage.
             </p>
             <Button asChild size="lg" className="mt-6">

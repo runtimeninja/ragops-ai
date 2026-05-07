@@ -53,6 +53,7 @@ export default function QueryPage() {
       <QueryInput
         incidents={incidents}
         isStreaming={sse.isStreaming}
+        history={history}
         onSubmit={handleSubmit}
         onAbort={sse.abort}
       />

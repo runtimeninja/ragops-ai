@@ -70,8 +70,7 @@ export function StreamingResponse({ response, isStreaming, error, hasSent }: Pro
                     <code className={className} {...props}>{children}</code>
                   ) : (
                     <SyntaxHighlighter
-                      // @ts-expect-error react-syntax-highlighter style typing
-                      style={vscDarkPlus}
+                      style={vscDarkPlus as { [key: string]: React.CSSProperties }}
                       language={match![1]}
                       PreTag="div"
                       customStyle={{ margin: 0, fontSize: "0.75rem" }}

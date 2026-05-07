@@ -18,6 +18,7 @@ const DOC_TYPES: { value: string; label: string }[] = [
 interface Props {
   incidents: Incident[];
   isStreaming: boolean;
+  history?: string[];
   onSubmit: (q: { query: string; incident_id?: string; doc_types?: string[] }) => void;
   onAbort: () => void;
 }
@@ -27,7 +28,7 @@ interface Props {
  * grows to ~10 lines before scrolling. Doc-type filter is a chip toggle row;
  * incident selector pulls from currently-firing + recently-resolved incidents.
  */
-export function QueryInput({ incidents, isStreaming, onSubmit, onAbort }: Props) {
+export function QueryInput({ incidents, isStreaming, history, onSubmit, onAbort }: Props) {
   const [query, setQuery] = useState("");
   const [incidentId, setIncidentId] = useState<string>("");
   const [docTypes, setDocTypes] = useState<string[]>([]);
@@ -137,6 +138,28 @@ export function QueryInput({ incidents, isStreaming, onSubmit, onAbort }: Props)
             {incidentId && <Badge variant="outline">incident</Badge>}
             {docTypes.map((d) => (
               <Badge key={d} variant="outline">{d}</Badge>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {history && history.length > 0 && (
+        <div className="rounded-md border border-border/60 p-3">
+          <div className="mb-1.5 text-[10px] font-medium uppercase text-muted-foreground">
+            Recent
+          </div>
+          <div className="flex flex-col gap-1">
+            {history.slice(0, 5).map((h, i) => (
+              <button
+                key={`${i}-${h}`}
+                type="button"
+                onClick={() => setQuery(h)}
+                disabled={isStreaming}
+                className="truncate rounded-sm px-1 py-0.5 text-left text-xs text-muted-foreground hover:bg-secondary/50 hover:text-foreground"
+                title={h}
+              >
+                {h}
+              </button>
             ))}
           </div>
         </div>

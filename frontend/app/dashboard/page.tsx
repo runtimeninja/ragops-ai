@@ -35,7 +35,7 @@ export default function OverviewPage() {
 
       {error && (
         <div className="mb-6 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm text-destructive">
-          Couldn't load dashboard data: {error}
+          Couldn&apos;t load dashboard data: {error}
         </div>
       )}
 

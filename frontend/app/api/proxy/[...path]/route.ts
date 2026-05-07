@@ -16,7 +16,7 @@ const BACKEND_URL = process.env.BACKEND_URL ?? "http://api:8080";
  */
 async function proxy(
   req: NextRequest,
-  { params }: { params: { path: string[] } }
+  ctx: { params?: Record<string, string | string[]> }
 ): Promise<Response> {
   let accessToken: string | undefined;
   try {
@@ -31,7 +31,9 @@ async function proxy(
     return Response.json({ error: "no_access_token" }, { status: 401 });
   }
 
-  const target = `${BACKEND_URL}/api/${params.path.join("/")}${req.nextUrl.search}`;
+  const rawPath = ctx.params?.path;
+  const pathSegments = Array.isArray(rawPath) ? rawPath : rawPath ? [rawPath] : [];
+  const target = `${BACKEND_URL}/api/${pathSegments.join("/")}${req.nextUrl.search}`;
 
   // Copy headers selectively — strip cookies (they don't apply to backend)
   // and host (would conflict). Authorization is overwritten with the access token.
