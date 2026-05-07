@@ -82,6 +82,17 @@ export const incidents = {
     request<Postmortem>(`/v1/incidents/${id}/postmortem`),
 };
 
+// ── Postmortems ──────────────────────────────────────────────────────────
+export const postmortems = {
+  update: (id: string, content: unknown, status: "draft" | "published" = "draft") =>
+    request<Postmortem>(`/v1/postmortems/${id}`, {
+      method: "PUT",
+      body: JSON.stringify({ content, status }),
+    }),
+  publish: (id: string) =>
+    request<Postmortem>(`/v1/postmortems/${id}/publish`, { method: "POST" }),
+};
+
 // ── Streaming query ──────────────────────────────────────────────────────
 export interface QueryOptions {
   query: string;

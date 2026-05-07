@@ -108,6 +108,10 @@ func (h *Handlers) ListDocuments(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "list_failed", "")
 		return
 	}
+	// Marshal as [] not null when empty — frontend list pages assume Array.
+	if docs == nil {
+		docs = []models.Document{}
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"documents": docs})
 }
 

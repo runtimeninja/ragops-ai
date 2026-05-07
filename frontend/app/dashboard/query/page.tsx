@@ -24,7 +24,7 @@ export default function QueryPage() {
   useEffect(() => {
     incidentsAPI
       .list()
-      .then((r) => setIncidents(r.incidents.filter((i) => i.status !== "resolved")))
+      .then((r) => setIncidents((r.incidents ?? []).filter((i) => i.status !== "resolved")))
       .catch(() => {});
     try {
       const raw = localStorage.getItem("iq.queryHistory");

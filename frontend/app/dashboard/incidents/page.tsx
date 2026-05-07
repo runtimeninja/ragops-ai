@@ -19,7 +19,7 @@ export default function IncidentsListPage() {
   useEffect(() => {
     incidentsAPI
       .list()
-      .then((r) => setList(r.incidents))
+      .then((r) => setList(r.incidents ?? []))
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 

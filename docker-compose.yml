@@ -351,6 +351,31 @@ services:
     networks:
       - incidentiq
 
+  # --------------------------------------------------------------------------
+  # Postmortem worker (Phase 1G) — reads incidents.resolved, calls Anthropic,
+  # writes structured PostmortemContent rows. Independent kafka consumer group
+  # from cmd/consumer so the two never compete for the same messages.
+  # --------------------------------------------------------------------------
+  postmortem:
+    build:
+      context: ./backend
+      args:
+        BINARY: postmortem
+    image: incidentiq-postmortem:dev
+    container_name: incidentiq-postmortem
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka:    { condition: service_healthy }
+    env_file:
+      - .env
+    environment:
+      API_ENV: local
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/incidentiq?sslmode=disable
+      KAFKA_BROKERS: kafka:29092
+    networks:
+      - incidentiq
+
 volumes:
   postgres_data:
   redis_data:

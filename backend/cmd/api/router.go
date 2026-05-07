@@ -69,6 +69,9 @@ func buildRouter(
 			r.Get("/incidents/{id}", h.GetIncident)
 			r.Post("/incidents/{id}/postmortem", h.TriggerPostmortem)
 			r.Get("/incidents/{id}/postmortem", h.GetPostmortem)
+
+			r.Put("/postmortems/{id}", h.UpdatePostmortem)
+			r.Post("/postmortems/{id}/publish", h.PublishPostmortem)
 		})
 	})
 

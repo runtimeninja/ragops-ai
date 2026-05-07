@@ -22,7 +22,9 @@ export default function OverviewPage() {
 
   useEffect(() => {
     Promise.all([documentsAPI.list(), incidentsAPI.list()])
-      .then(([d, i]) => setStats({ docs: d.documents, incs: i.incidents }))
+      .then(([d, i]) =>
+        setStats({ docs: d.documents ?? [], incs: i.incidents ?? [] })
+      )
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 

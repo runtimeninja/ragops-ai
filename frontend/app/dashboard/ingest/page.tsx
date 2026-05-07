@@ -18,7 +18,7 @@ export default function IngestPage() {
   async function refresh() {
     try {
       const r = await documentsAPI.list();
-      setDocs(r.documents);
+      setDocs(r.documents ?? []);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/incidentiq/backend/internal/auth"
 	"github.com/incidentiq/backend/internal/httpx"
 	"github.com/incidentiq/backend/internal/models"
+	"github.com/incidentiq/backend/internal/postmortem"
 	"github.com/incidentiq/backend/internal/store/postgres"
 )
 
@@ -43,6 +45,10 @@ func (h *Handlers) ListIncidents(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "list_failed", "")
 		return
 	}
+	// Marshal as [] not null when empty — frontend list pages assume Array.
+	if incs == nil {
+		incs = []models.Incident{}
+	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"incidents": incs})
 }
 
@@ -68,6 +74,12 @@ func (h *Handlers) UpsertIncident(w http.ResponseWriter, r *http.Request) {
 	if req.StartedAt.IsZero() {
 		req.StartedAt = time.Now().UTC()
 	}
+	// If the caller marked the incident resolved but didn't supply a
+	// resolved_at, stamp it now so the worker can compute duration.
+	if req.Status == models.IncidentStatusResolved && req.ResolvedAt == nil {
+		now := time.Now().UTC()
+		req.ResolvedAt = &now
+	}
 
 	out, err := h.DB.UpsertIncident(ctx, &models.Incident{
 		TenantID:         tenantID,
@@ -84,7 +96,32 @@ func (h *Handlers) UpsertIncident(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, http.StatusInternalServerError, "upsert_failed", "")
 		return
 	}
+
+	// If this upsert resolved the incident, kick off async postmortem generation.
+	// Publish failures only log — the incident state is already saved and the
+	// user can re-trigger from the detail page if needed.
+	if out.Status == models.IncidentStatusResolved {
+		if err := publishIncidentResolved(ctx, h, out.TenantID, out.ID); err != nil {
+			zerolog.Ctx(ctx).Warn().Err(err).Msg("publish incidents.resolved failed (incident saved)")
+		}
+	}
+
 	httpx.WriteJSON(w, http.StatusOK, out)
+}
+
+// publishIncidentResolved publishes a tiny envelope to incidents.resolved so
+// the postmortem worker can pick the incident up and generate a draft. Kept
+// in this file (not the postmortem handler) because both UpsertIncident and
+// TriggerPostmortem call it.
+func publishIncidentResolved(ctx context.Context, h *Handlers, tenantID, incidentID uuid.UUID) error {
+	payload, err := json.Marshal(postmortem.ResolvedMessage{
+		TenantID:   tenantID,
+		IncidentID: incidentID,
+	})
+	if err != nil {
+		return err
+	}
+	return h.Producer.Publish(ctx, "incidents.resolved", []byte(incidentID.String()), payload)
 }
 
 func (h *Handlers) GetIncident(w http.ResponseWriter, r *http.Request) {
@@ -119,6 +156,9 @@ func (h *Handlers) GetIncident(w http.ResponseWriter, r *http.Request) {
 			zerolog.Ctx(ctx).Warn().Err(err).Msg("postgres timeline lookup failed")
 		}
 		timeline = t
+	}
+	if timeline == nil {
+		timeline = []models.IncidentEvent{}
 	}
 
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{

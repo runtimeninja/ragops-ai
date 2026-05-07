@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { FileSearch, FileText, Loader2 } from "lucide-react";
+import { CheckCircle2, FileSearch, FileText, Loader2, ShieldAlert } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -31,6 +31,7 @@ export default function IncidentDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [pmLoading, setPmLoading] = useState(false);
   const [pmStatus, setPmStatus] = useState<string | null>(null);
+  const [statusBusy, setStatusBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +69,33 @@ export default function IncidentDetailPage() {
       setPmStatus(e instanceof Error ? e.message : String(e));
     } finally {
       setPmLoading(false);
+    }
+  }
+
+  async function changeStatus(next: "acknowledged" | "resolved") {
+    if (!data) return;
+    setStatusBusy(true);
+    setPmStatus(null);
+    try {
+      const updated = await incidentsAPI.upsert({
+        // upsert is keyed on (tenant, external_id); pass external_id so it
+        // hits ON CONFLICT and updates the existing row instead of creating
+        // a duplicate. Title + severity + started_at preserved.
+        external_id: data.incident.external_id ?? undefined,
+        title: data.incident.title,
+        severity: data.incident.severity,
+        status: next,
+        affected_services: data.incident.affected_services,
+        started_at: data.incident.started_at,
+      });
+      setData((prev) => (prev ? { ...prev, incident: updated } : prev));
+      if (next === "resolved") {
+        setPmStatus("Incident resolved — postmortem worker queued.");
+      }
+    } catch (e) {
+      setPmStatus(e instanceof Error ? e.message : String(e));
+    } finally {
+      setStatusBusy(false);
     }
   }
 
@@ -113,14 +141,26 @@ export default function IncidentDetailPage() {
       </div>
 
       <div className="mb-6 flex flex-wrap gap-2">
+        {incident.status === "firing" && (
+          <Button variant="outline" onClick={() => changeStatus("acknowledged")} disabled={statusBusy}>
+            {statusBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldAlert className="mr-2 h-4 w-4" />}
+            Acknowledge
+          </Button>
+        )}
+        {incident.status !== "resolved" && (
+          <Button onClick={() => changeStatus("resolved")} disabled={statusBusy}>
+            {statusBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="mr-2 h-4 w-4" />}
+            Resolve
+          </Button>
+        )}
         <Button asChild variant="outline">
           <Link href={`/dashboard/query?incident_id=${incident.id}`}>
             <FileSearch className="mr-2 h-4 w-4" /> Query with this incident
           </Link>
         </Button>
-        <Button onClick={triggerPostmortem} disabled={pmLoading}>
+        <Button variant="ghost" onClick={triggerPostmortem} disabled={pmLoading}>
           {pmLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}
-          {incident.status === "resolved" ? "Generate postmortem" : "Draft postmortem"}
+          {incident.status === "resolved" ? "Re-generate postmortem" : "Draft postmortem"}
         </Button>
         <Button asChild variant="ghost">
           <Link href={`/dashboard/postmortems/${incident.id}`}>View postmortem</Link>
